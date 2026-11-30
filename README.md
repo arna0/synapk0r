@@ -379,12 +379,12 @@ The base prototype was created before the qualifying stage started: the commits 
 
 Direct link to a module: `index.html?module=<id>` (`safety`, `barista`, `it`, `doctor`).
 
-## 10. Team
+## 10. Creator
 
-- Arnur
-- Koilybay Magzhan
-- Turaly Yermek
-- Ashim Ruknuddin
+Tailan Arnur
+Links:
+Instagram:@prob.arr
+Telegram:@prob_arr
 
 ## Assets and professional review
 
