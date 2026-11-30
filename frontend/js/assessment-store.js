@@ -10,8 +10,8 @@ const AssessmentStore=(()=>{
  }
  function state(){const s=parse(KEY,{});return s&&typeof s==='object'&&!Array.isArray(s)?s:{};}
  function read(){const rows=state().attempts;return Array.isArray(rows)?rows.filter(r=>CaseAssessment.valid(r,true)).slice(-LIMIT):[];}
- function draft(){const r=state().draft;return CaseAssessment.valid(r)&&r.status==='in-progress'?r:null;}
- function saveDraft(r){return CaseAssessment.valid(r)&&r.status==='in-progress'&&write(KEY,{attempts:read(),draft:r});}
+ function draft(){const r=state().draft;return CaseAssessment.valid(r)&&r.status==='in-progress'&&!read().some(a=>a.id===r.id)?r:null;}
+ function saveDraft(r){return CaseAssessment.valid(r)&&r.status==='in-progress'&&!read().some(a=>a.id===r.id)&&write(KEY,{attempts:read(),draft:r});}
  function discard(){return write(KEY,{attempts:read(),draft:null});}
  function save(r){if(!CaseAssessment.valid(r,true))return false;const rows=read();if(!rows.some(v=>v.id===r.id))rows.push(r);return write(KEY,{attempts:rows.slice(-LIMIT),draft:draft()?.id===r.id?null:draft()});}
  function backup(){return JSON.stringify({format:'synapkor-assessment',version:1,participantId:participant(),exportedAt:new Date().toISOString(),attempts:read(),draft:draft()},null,2);}
@@ -20,8 +20,12 @@ const AssessmentStore=(()=>{
    if(typeof input!=='string'||input.length>2*1024*1024)return{ok:false};
    const b=JSON.parse(input);
    if(b?.format!=='synapkor-assessment'||b.version!==1||!Array.isArray(b.attempts)||b.attempts.length>LIMIT||!b.attempts.every(r=>CaseAssessment.valid(r,true))||b.draft!=null&&!CaseAssessment.valid(b.draft))return{ok:false};
-   const rows=[...new Map([...read(),...b.attempts].map(r=>[r.id,r])).values()].sort((a,b)=>a.finishedAt.localeCompare(b.finishedAt)).slice(-LIMIT);
-   if(!write(KEY,{attempts:rows,draft:draft()||(b.draft?.status==='in-progress'?b.draft:null)}))return{ok:false};
+   // Completed local evidence is immutable across imports with the same ID.
+   const byId=new Map();for(const r of [...read(),...b.attempts])if(!byId.has(r.id))byId.set(r.id,r);
+   const rows=[...byId.values()].sort((a,b)=>a.finishedAt.localeCompare(b.finishedAt)).slice(-LIMIT);
+   const candidate=draft()||(b.draft?.status==='in-progress'?b.draft:null);
+   const restoredDraft=candidate&&!byId.has(candidate.id)?candidate:null;
+   if(!write(KEY,{attempts:rows,draft:restoredDraft}))return{ok:false};
    return{ok:true,count:rows.length,draftAvailable:!!b.draft};
   }catch{return{ok:false};}
  }

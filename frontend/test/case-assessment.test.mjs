@@ -86,3 +86,20 @@ test('portable drafts restore without overwriting another unfinished attempt',()
  b.run('AssessmentStore.import('+JSON.stringify(backup)+')');
  assert.equal(b.run('AssessmentStore.draft().id'),b.run('other.id'));
 });
+
+test('reports retain the actual selected response and source record for each judgment',()=>{
+ const{run}=setup();run("r=CaseAssessment.create({profession:'it',form:'A',mode:'assessment',participantId:'learner-1'});for(const q of CaseAssessment.tasks(r))r=CaseAssessment.answer(r,q.key,q.task.options[0].id);r=CaseAssessment.finish(r)");
+ assert.ok(run('CaseAssessment.report(r).rows.every(row=>row.selected?.en && row.sourceEvidence?.length>0)'));
+});
+
+test('an old draft backup cannot resurrect an already completed attempt',()=>{
+ const{run}=setup();
+ run("r=CaseAssessment.create({profession:'it',form:'A',mode:'assessment',participantId:'learner-1'});AssessmentStore.saveDraft(r);oldBackup=AssessmentStore.backup();for(const q of CaseAssessment.tasks(r))r=CaseAssessment.answer(r,q.key,q.task.options[0].id);r=CaseAssessment.finish(r);AssessmentStore.save(r);AssessmentStore.import(oldBackup)");
+ assert.equal(run('AssessmentStore.draft()'),null);
+ assert.equal(run('AssessmentStore.saveDraft({...r,status:"in-progress",finishedAt:null})'),false);
+});
+test('a duplicate import cannot replace the existing completed answers',()=>{
+ const{run}=setup();
+ run("r=CaseAssessment.create({profession:'it',form:'A',mode:'assessment',participantId:'learner-1'});for(const q of CaseAssessment.tasks(r))r=CaseAssessment.answer(r,q.key,q.task.options[0].id);r=CaseAssessment.finish(r);AssessmentStore.save(r);bad=structuredClone(r);q=CaseAssessment.tasks(r)[0];bad.answers[q.key].optionId=q.task.options[1].id;AssessmentStore.import(JSON.stringify({format:'synapkor-assessment',version:1,attempts:[bad]}))");
+ assert.equal(run('AssessmentStore.read()[0].answers[q.key].optionId'),run('r.answers[q.key].optionId'));
+});

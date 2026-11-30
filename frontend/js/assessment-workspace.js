@@ -41,7 +41,7 @@ storage:L('Browser storage is unavailable or full. Download your report before l
 invalid:L('Invalid file or unsupported version. Existing records were preserved.','Неверный файл или неподдерживаемая версия. Прежние записи сохранены.','Файл қате не нұсқа қолдаусыз. Бұрынғы жазбалар сақталды.'),
 merged:L('Records merged. Your current learner code is unchanged; use the original code when continuing on another device.','Записи объединены. Текущий код не изменён; на другом устройстве используйте исходный код.','Жазбалар біріктірілді. Қазіргі код өзгермеді; басқа құрылғыда бастапқы кодты қолданыңыз.'),
 codeError:L('Use a code of 3–80 letters, digits, hyphens or underscores.','Код: 3–80 латинских букв, цифр, дефисов или подчёркиваний.','Код: 3–80 латын әрпі, сан, дефис не астыңғы сызық.'),
-detail:L('Evidence and next step','Данные и следующий шаг','Деректер мен келесі қадам'),
+response:L('Your response','Ваш ответ','Жауабыңыз'),source:L('Source record','Исходные данные','Бастапқы деректер'),detail:L('Evidence and next step','Данные и следующий шаг','Деректер мен келесі қадам'),
 limits:L('Results describe these cases only. No pass threshold or career ranking has been validated. Hands-on skills require separate practical assessment.','Результаты относятся только к этим случаям. Порог прохождения и рейтинг профессий не валидированы. Практические навыки требуют отдельной проверки.','Нәтижелер тек осы жағдайларға қатысты. Өту шегі мен кәсіп рейтингі расталмаған. Практикалық дағдылар бөлек тексерілуі керек.'),
 retention:L('Latest 120 completed sessions and one unfinished session. Export before changing browsers. Files contain pseudonymous, editable learning evidence; keep them private.','Последние 120 завершённых и одно незавершённое занятие. Экспортируйте до смены браузера. Файлы содержат псевдонимные изменяемые результаты; храните их конфиденциально.','Соңғы 120 аяқталған және бір аяқталмаған сабақ. Браузер ауыстырмай тұрып экспорттаңыз. Файлдарда бүркеншік кодты, өзгертілетін оқу деректері бар; құпия сақтаңыз.'),
 link:L('Copy assignment link','Скопировать ссылку задания','Тапсырма сілтемесін көшіру'),
@@ -102,7 +102,7 @@ function start(){
 function renderTask(){
  chrome();$('#history').hidden=true;$('#tools').hidden=true;
  const tasks=CaseAssessment.tasks(run),index=tasks.findIndex(q=>!Object.hasOwn(run.answers,q.key));
- if(index<0){run=CaseAssessment.finish(run);const saved=AssessmentStore.save(run);if(!saved)status(t('storage'));viewing=run;run=null;return report(viewing);}
+ if(index<0){run=CaseAssessment.finish(run);const saved=AssessmentStore.save(run);if(!saved)status(t('storage'));viewing=AssessmentStore.read().find(r=>r.id===run.id)||run;run=null;return report(viewing);}
  const q=tasks[index],c=q.case;
  $('#workspace').innerHTML='<p class="muted">'+esc(tr(AssessmentCases.professions[run.profession].name))+' / '+esc(run.form)+' / '+t(run.mode==='practice'?'practice':'assessment')+'</p>'+
  '<progress max="'+tasks.length+'" value="'+index+'" aria-label="'+esc(t('observed'))+'"></progress><p>'+ (index+1)+' / '+tasks.length+'</p>'+
@@ -134,10 +134,10 @@ function report(r){
  '<p>'+t(r.assisted?'assisted':'independent')+'; '+t('interruptions')+': '+r.interruptions+'</p>'+
  '<p>'+t('observed')+': '+result.observed+' / '+result.total+'</p>'+
  result.criteria.map(c=>'<article class="criterion"><h3><span>'+esc(tr(prof.skills[c.id]))+'</span><span>'+(c.points===null?t('unobserved'):c.points+' / '+c.max)+'</span></h3>'+
- '<details><summary>'+t('detail')+'</summary>'+c.evidence.map(e=>'<div class="evidence-row"><strong>'+esc(tr(CaseAssessment.cases(r).find(c=>c.id===e.caseId).title))+' — '+e.points+' / 2</strong><p>'+esc(tr(e.reason))+'</p></div>').join('')+'</details></article>').join('')+
+ '<details><summary>'+t('detail')+'</summary>'+c.evidence.map(e=>'<div class="evidence-row"><strong>'+esc(tr(CaseAssessment.cases(r).find(c=>c.id===e.caseId).title))+' — '+e.points+' / 2</strong><p><strong>'+t('response')+':</strong> '+esc(tr(e.selected))+'</p><p><strong>'+t('source')+':</strong> '+esc(tr(e.sourceEvidence[0].text))+'</p><p>'+esc(tr(e.reason))+'</p></div>').join('')+'</details></article>').join('')+
  '<details><summary>'+t('review')+'</summary><ol start="0">'+AssessmentCases.anchors.map(a=>'<li>'+esc(tr(a))+'</li>').join('')+'</ol></details>'+
  '<div class="toolbar">'+button('newSession',t('newSession'),true)+button('print',t('print'))+button('downloadReport',t('downloadReport'))+'</div>';
- $('#newSession').onclick=()=>setup();$('#print').onclick=()=>window.print();
+ $('#newSession').onclick=()=>setup();$('#print').onclick=()=>{document.querySelectorAll('#workspace details').forEach(el=>el.open=true);window.print();};
  $('#downloadReport').onclick=()=>download('synapkor-assessment-'+r.id+'.json',JSON.stringify({format:'synapkor-assessment',version:1,attempts:[r]},null,2));
  history();tools();$('#reportHeading').focus();
 }

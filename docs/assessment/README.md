@@ -26,3 +26,11 @@ Run `node scripts/export-assessment-review.mjs` to generate a complete three-lan
 
 ## Versions and changes
 Record bankVersion, rubricVersion and the deployed Git commit in every study register. The bank and rubric versions are embedded in attempts. Change the relevant version when cases or scoring change; do not pool incompatible versions. Current imports reject unsupported versions rather than silently regrade historical records. Add an explicit version adapter before shipping a future schema/bank change if historical reopening is required.
+
+## Reference framework
+These guide review; they do not validate SynapKor or imply endorsement.
+- [AERA/APA/NCME Testing Standards (2014)](https://www.testingstandards.net/uploads/7/6/6/4/76643089/9780935302356.pdf): evidence for specified score interpretations and uses.
+- [WHO Patient Safety Curriculum Guide](https://www.who.int/teams/integrated-health-services/quality-of-care-and-patient-safety/patient-safety-guidance-and-tools/education-and-training/multi-professional-curriculum-guide): patient-safety education and local adaptation.
+- [OSHA control of hazardous energy](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.147): one hazardous-energy reference; local qualified review remains essential.
+- [SCA Coffee Skills Program](https://education.sca.coffee/coffee-skills-program): coffee competency reference, without SCA endorsement.
+- [Google SRE incident response](https://sre.google/workbook/incident-response/): evidence-led incident coordination, records and communication.

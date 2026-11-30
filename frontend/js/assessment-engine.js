@@ -31,7 +31,7 @@ const CaseAssessment = (() => {
   function report(r){
     const rows=tasks(r).map(q=>{
       const answer=r.answers[q.key], option=q.task.options.find(o=>o.id===answer?.optionId);
-      return {key:q.key,caseId:q.case.id,criterion:q.task.skill,points:option?.points??null,optionId:option?.id??null,reason:option?.reason??null,prompt:q.task.prompt};
+      return {key:q.key,caseId:q.case.id,criterion:q.task.skill,points:option?.points??null,optionId:option?.id??null,reason:option?.reason??null,selected:option?.text??null,sourceEvidence:q.case.evidence,prompt:q.task.prompt};
     });
     const observed=rows.filter(q=>q.points!==null), ids=Object.keys(AssessmentCases.professions[r.profession].skills);
     return {validation:'unreviewed',rubricVersion:RUBRIC,observed:observed.length,total:rows.length,

@@ -12,6 +12,9 @@ test('assessment workspace completes an evidence-linked attempt and reopens it a
  await expect(page.getByRole('heading',{name:'Your evidence report'})).toBeVisible();
  await expect(page.locator('#workspace')).toContainText('Professional review pending');
  await expect(page.locator('.criterion')).toHaveCount(5);
+ await page.locator('.criterion details').first().click();
+ await expect(page.locator('#workspace')).toContainText('Your response');
+ await expect(page.locator('#workspace')).toContainText('Source record');
  await page.screenshot({path:info.outputPath('assessment-report-desktop.png'),fullPage:true});
  await page.reload();
  await page.getByRole('button',{name:'Open report',exact:true}).first().click();
