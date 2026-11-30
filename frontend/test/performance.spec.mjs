@@ -5,7 +5,9 @@ test('restarting rooms releases GPU resources and the menu stops rendering', asy
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, route => route.abort());
   await page.goto('/?lang=en&module=barista', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#threeCanvas canvas')).toBeVisible();
+  // CI trace showed software WebGL context creation at 6.3s, after the 5s default.
+  // Use the same readiness budget as the room/shader checks below.
+  await expect(page.locator('#threeCanvas canvas')).toBeVisible({ timeout: 30000 });
   const samples = [];
   for (let i = 0; i < 3; i++) {
     await expect.poll(() => page.evaluate(() => !!scene.getObjectByName('baristaEnvironment')?.getObjectByName('roomDetails')), { timeout: 30000 }).toBe(true);
