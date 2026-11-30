@@ -24,3 +24,10 @@ test('Android release configures the same production API as Pages', () => {
   assert.ok(workflow.includes('--dart-define=API_BASE_URL='+endpoint+' >'));
   assert.equal(resolve('file:///android_asset/flutter_assets/assets/sim/index.html',endpoint),endpoint);
 });
+
+test('embedding does not allow an arbitrary query origin',()=>{
+ const window={parent:{}};const location=new URL('https://arna0.github.io/synapk0r/?api=https://untrusted.example');
+ const ctx=vm.createContext({URL,URLSearchParams,location,window,console:{warn(){}}});
+ vm.runInContext(code,ctx);
+ assert.equal(vm.runInContext('getApiBase()',ctx),'https://synapkor-api.epictitan2048.chatgpt.site');
+});
