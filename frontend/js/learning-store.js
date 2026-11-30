@@ -9,6 +9,7 @@ function normalizeLearningAttempt(value) {
   const skills = {};
   for (const skill of [...ASSESSMENT_SKILLS[value.module],'accuracy','hard','soft','service','purchasing','procedure']) if (careerScore(value.skills?.[skill])) skills[skill] = Math.round(value.skills[skill]);
   return {id,module:value.module,mode:value.mode,score:Math.round(value.score),at,skills,
+    participantId:learningString(value.participantId,80),language:learningString(value.language,5),device:learningString(value.device,80),
     caseId:learningString(value.caseId),scenarioVersion:learningString(value.scenarioVersion),
     scoringVersion:Number.isInteger(value.scoringVersion) && value.scoringVersion>=1 && value.scoringVersion<=100 ? value.scoringVersion : null,
     guidedActions:Number.isInteger(value.guidedActions) && value.guidedActions>=0 ? Math.min(100000,value.guidedActions) : 0,
@@ -51,8 +52,8 @@ function importLearningBackup(text) {
 function learningCsv(attempts, classroom = false) {
   const cell=v=>'"'+String(v??'').replace(/^\s*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
   const skills=[...new Set(Object.values(ASSESSMENT_SKILLS).flat()),'accuracy','hard','soft','service','purchasing','procedure'];
-  const fields=['attempt_id','date','profession','mode','score','case','scenario_version','scoring_version','guided_actions','duration_sec','untimed','assignment',...skills];
+  const fields=['attempt_id','participant_id','language','device','date','profession','mode','score','case','scenario_version','scoring_version','guided_actions','duration_sec','untimed','assignment',...skills];
   const normalized=classroom ? attempts.map(normalizeLearningAttempt).filter(Boolean).slice(0,6000) : normalizeAttempts(attempts);
-  const rows=normalized.map(a=>[a.id,a.at,a.module,a.mode,a.score,a.caseId,a.scenarioVersion,a.scoringVersion,a.guidedActions,a.durationSec,a.untimed,a.assignment,...skills.map(k=>a.skills[k]??'')]);
+  const rows=normalized.map(a=>[a.id,a.participantId,a.language,a.device,a.at,a.module,a.mode,a.score,a.caseId,a.scenarioVersion,a.scoringVersion,a.guidedActions,a.durationSec,a.untimed,a.assignment,...skills.map(k=>a.skills[k]??'')]);
   return [fields,...rows].map(row=>row.map(cell).join(',')).join('\r\n');
 }

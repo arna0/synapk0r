@@ -2,6 +2,10 @@
 
 Status, 28 November 2026: the original seven-person usability pilot remains the only completed participant study. The following is a protocol to execute, not new evidence. Exercise scores are client-reported and must not determine hiring, clinical clearance, electrical authorisation or certification.
 
+## Four-profession extension — 30 November 2026
+
+Use [the programme and instruments](assessment/README.md) for the new case workspace, all four competency maps, independent tasks, study register, blinded rating sheets and analysis checklist. These replace the IT-only pilot as the proposed next programme. Sample counts below are feasibility proposals, not sufficient validation thresholds. No new study has been completed.
+
 ## Practitioner review before a larger pilot
 
 Recruit a practising safety professional and a practising clinician. Have each walk through every choice, corrective step, equipment depiction and report statement in their own module. Record role, experience, consent, date, simulator commit, finding, severity, agreed change and retest. Specifically check LOTO scope and prove-test-prove, residual energy and escalation; clinical uncertainty, patient communication and where the simplified scenario differs from practice. Do not remove pending-review labels until signed review records exist. A source licence remains an owner decision; see ASSETS_AND_REVIEW.md.

@@ -17,6 +17,19 @@ Track focus areas: *career guidance and exploring career paths · skills develop
 ---
 
 
+## Case assessment workspace — 30 November 2026
+
+[Open case assessments](https://arna0.github.io/synapk0r/frontend/assessment.html?lang=en) · [Research programme and instruments](docs/assessment/README.md)
+
+- All four professions have two practice cases and forms A/B/C with two cases each: 32 public prototype reasoning cases in RU/EN/KK.
+- An unscored controls check precedes the session. Practice shows immediate explanations; assessment defers feedback. First answers, help, evidence views and resumptions are retained.
+- Reports reopen from history and show five criterion profiles with supporting evidence. The rubric is provisional; professional review, form equivalence and practical transfer remain unverified. There is no validated pass threshold or career ranking.
+- Local JSON backups preserve completed records and a draft. Per-criterion CSV exports support learner-code pairing, version tracking and local teacher collection without uploads. Newly completed 3D practice attempts share the same anonymous code.
+- API query overrides now use the same allowlist inside iframes. Backup merges count the known union before trimming history; already-discarded overlap cannot be reconstructed.
+- Harmless object inspection no longer reduces scenario accuracy. Existing 3D scoring remains practice feedback; the new case workspace measures introductory reasoning separately.
+
+Practitioner reviews, learner recruitment and independent practical ratings require real participants and remain pending. Existing seven-person usability evidence is unchanged.
+
 ## Learning quality update — 28 November 2026
 
 - Readable attempt cards and complete RU/EN/KK game dictionaries; saved progress refreshes when switching language.

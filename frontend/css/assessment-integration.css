@@ -1,0 +1,13 @@
+/* Hallmark: extend the existing SynapKor design system. */
+/* Critique: history offers a clear return to evidence and focused practice. */
+.assessment-entry{display:inline-block;min-height:44px;padding:10px 0;color:var(--primary);font-weight:700;line-height:1.5}
+.assessment-entry:focus-visible,#attemptReview :focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+#attemptReview{margin:auto;padding:24px;width:min(640px,calc(100% - 32px));max-height:85dvh;overflow-y:auto;border:1px solid var(--border-light);border-radius:var(--radius-lg);background:var(--surface-white);color:var(--text-primary)}
+#attemptReview h2{font-size:22px;line-height:1.3;overflow-wrap:break-word;min-width:0;margin-bottom:14px}
+#attemptReview p{line-height:1.7;margin-block:12px;overflow-wrap:anywhere}
+#attemptReview ul{padding-inline-start:22px;line-height:1.8}
+#attemptReview button,.attempt-review-button{font:inherit;min-height:44px;padding:10px 14px;border:1px solid var(--border-light);border-radius:var(--radius-sm);background:var(--surface-white);color:var(--primary);cursor:pointer}
+.attempt-review-button:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+.history-drills{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+#settingsDialog{margin:auto}
+@media(prefers-reduced-motion:reduce){#attemptReview{scroll-behavior:auto}}

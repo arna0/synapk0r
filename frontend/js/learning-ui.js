@@ -6,7 +6,7 @@ function currentAssignment() {
 function learningHistoryMarkup(module,attempts=[]) {
   const rows=attempts.filter(a=>a.module===module).slice(-8).reverse();
   if(!rows.length) return '';
-  return `<details class="attempt-history"><summary>${gameText('История упражнений','Exercise history','Жаттығулар тарихы')} · ${rows.length}</summary><ol class="attempt-list">${rows.map(a=>`<li><strong>${a.score}% · ${careerModeLabel(a.mode)}</strong><time datetime="${a.at}">${new Date(a.at).toLocaleString(getLanguage()==='kk'?'kk-KZ':getLanguage())}</time><span>${Object.entries(a.skills).map(([id,score])=>escapeHtml(assessmentDescriptor(module,id).label)+': '+score+'%').join(' · ')}</span><p class="profile-note">${escapeHtml(a.caseId)} · v${a.scoringVersion??'?'}${a.untimed?' · '+gameText('Без таймера','Untimed','Таймерсіз'):''}</p></li>`).join('')}</ol></details>`;
+  return `<details class="attempt-history"><summary>${gameText('История упражнений','Exercise history','Жаттығулар тарихы')} · ${rows.length}</summary><ol class="attempt-list">${rows.map(a=>`<li><strong>${a.score}% · ${careerModeLabel(a.mode)}</strong><time datetime="${a.at}">${new Date(a.at).toLocaleString(getLanguage()==='kk'?'kk-KZ':getLanguage())}</time><span>${Object.entries(a.skills).map(([id,score])=>escapeHtml(assessmentDescriptor(module,id).label)+': '+score+'%').join(' · ')}</span><p class="profile-note">${escapeHtml(a.caseId)} · v${a.scoringVersion??'?'}${a.untimed?' · '+gameText('Без таймера','Untimed','Таймерсіз'):''}</p><button class="attempt-review-button" type="button" data-open-attempt="${escapeHtml(a.id)}">${gameText('Посмотреть попытку','Review attempt','Әрекетті қарау')}</button></li>`).join('')}</ol></details>`;
 }
 function learningDownload(name,text,type='application/json') {
   const url=URL.createObjectURL(new Blob([text],{type}));
@@ -65,7 +65,7 @@ async function collectClassroom(input) {
 function renderLearningHub() {
   const box=document.getElementById('learningHub');if(!box)return;
   const a=currentAssignment();
-  box.innerHTML=`<div class="section-head"><h2>${gameText('Ваша учебная папка','Your learning folder','Оқу қалтаңыз')}</h2><span class="section-note">${gameText('Хранится на устройстве','Saved on this device','Осы құрылғыда сақталады')}</span></div>
+  box.innerHTML=`<p><a class="assessment-entry" href="assessment.html?lang=${getLanguage()}">${gameText('Оценка решений: четыре профессии','Case assessments: four professions','Шешімдерді бағалау: төрт кәсіп')}</a></p><div class="section-head"><h2>${gameText('Ваша учебная папка','Your learning folder','Оқу қалтаңыз')}</h2><span class="section-note">${gameText('Хранится на устройстве','Saved on this device','Осы құрылғыда сақталады')}</span></div>
     ${a.code?`<div class="assignment-banner"><strong>${gameText('Задание','Assignment','Тапсырма')}: ${escapeHtml(a.code)} · ${careerLabel(a.module)}</strong><button type="button" class="btn-action" onclick="startAssignedRun()">${gameText('Начать задание','Start assignment','Тапсырманы бастау')}</button></div>`:''}
     <p class="profile-note">${gameText('Сохраните резервную копию перед сменой устройства. Подробная история: последние 120 смен; счётчик попыток сохраняется.','Back up before changing devices. Detailed history keeps the latest 120 shifts; lifetime attempt counts are preserved.','Құрылғыны ауыстырмас бұрын сақтық көшірме жасаңыз. Толық тарих соңғы 120 ауысымды сақтайды; барлық әрекет саны сақталады.')}</p>
     <div class="profile-tools"><button type="button" onclick="exportLearning('json')">${gameText('Скачать копию JSON','Download JSON backup','JSON көшірмесін жүктеу')}</button><button type="button" onclick="exportLearning('csv')">${gameText('Экспорт CSV','Export CSV','CSV экспорты')}</button><label>${gameText('Восстановить копию','Restore backup','Көшірмені қалпына келтіру')}<input type="file" accept="application/json,.json" onchange="restoreLearning(this)"></label><button type="button" onclick="clearLearning(this)">${gameText('Удалить мой прогресс','Delete my progress','Ілгерілеуімді жою')}</button></div>
@@ -78,3 +78,24 @@ function renderLearningHub() {
 }
 window.addEventListener('DOMContentLoaded',renderLearningHub);
 window.addEventListener('synapkor:language',renderLearningHub);
+
+function openLearningAttempt(id) {
+  const a=loadCareerProfile().attempts?.find(a=>a.id===id);if(!a)return;
+  document.getElementById('attemptReview')?.remove();
+  const d=document.createElement('dialog');d.id='attemptReview';d.setAttribute('aria-labelledby','attemptReviewHeading');
+  const close=()=>{d.close();d.remove();};
+  const heading=document.createElement('h2');heading.id='attemptReviewHeading';heading.textContent=careerLabel(a.module)+' — '+a.score+'%';d.append(heading);
+  const note=document.createElement('p');note.textContent=gameText('Сохранённый результат практики. Порог и веса не калиброваны специалистами.','Saved practice result. Thresholds and weights have not been professionally calibrated.','Сақталған жаттығу нәтижесі. Шектер мен салмақтарды мамандар калибрлемеген.');d.append(note);
+  const meta=document.createElement('p');meta.textContent=careerModeLabel(a.mode)+' / '+a.caseId+' / v'+(a.scoringVersion??'?');d.append(meta);
+  const ul=document.createElement('ul');
+  for(const[id,score]of Object.entries(a.skills)){const li=document.createElement('li');li.textContent=assessmentDescriptor(a.module,id).label+': '+score+'%';ul.append(li);}d.append(ul);
+  const actions=document.createElement('div');actions.className='history-drills';
+  for(const skill of Object.keys(a.skills).filter(id=>drillAvailable(a.module,id))){
+    const b=document.createElement('button');b.type='button';b.dataset.historyDrill=skill;
+    b.textContent=gameText('Практика: ','Practise: ','Жаттығу: ')+assessmentDescriptor(a.module,skill).label;
+    b.onclick=()=>{close();startPracticeDrill(a.module,skill);};actions.append(b);
+  }d.append(actions);
+  const b=document.createElement('button');b.type='button';b.textContent=gameText('Закрыть','Close','Жабу');b.onclick=close;d.append(b);
+  d.addEventListener('cancel',e=>{e.preventDefault();close();});document.body.append(d);d.showModal();
+}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-open-attempt]');if(b)openLearningAttempt(b.dataset.openAttempt);});
