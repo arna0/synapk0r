@@ -87,7 +87,8 @@ test('IT practice uses a different incident while preserving the original case a
   expect(await page.evaluate(() => loadPracticeDrills()[0].id)).toBe('seed-1');
   expect(await page.evaluate(() => drillAvailable('doctor', 'soft'))).toBe(false);
   await page.evaluate(() => showScreen('homeScreen'));
-  expect(await page.evaluate(() => startPracticeDrill('doctor', 'protocol'))).toBe(false);
+  expect(await page.evaluate(() => startPracticeDrill('doctor', 'protocol'))).toBe(true);
+  await page.locator('#practiceDrill').getByRole('button', { name: 'Close practice', exact: true }).click();
 });
 
 test('saved attempts fit desktop and phone, and a real report practice button launches its exercise', async ({ page }, info) => {

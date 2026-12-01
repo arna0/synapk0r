@@ -101,7 +101,7 @@ function saveCareerResult(module, score, mode = 'guided', sessionId, evidence = 
     entry[mode] = { first: prev ? prev.first : Math.round(score), last: Math.round(score), runs: Math.min(1000000, (prev?.runs || 0) + 1), firstAt: prev?.firstAt || at, lastAt: at };
     if (typeof sessionId === 'string' && sessionId.length <= 120) entry[mode].lastSession = sessionId;
     p.professions[module] = entry;
-    if (typeof normalizeAttempts === 'function') p.attempts = normalizeAttempts([...(p.attempts || []), {...evidence,id:sessionId || module+':'+at,module,mode,score,at}]);
+    if (typeof normalizeAttempts === 'function') p.attempts = normalizeAttempts([...(p.attempts || []), {...evidence,participantId:evidence.participantId||(typeof AssessmentStore!=='undefined'?AssessmentStore.participant():''),language:evidence.language||(typeof getLanguage==='function'?getLanguage():''),device:evidence.device||(typeof navigator!=='undefined'?navigator.maxTouchPoints>0?'touch':'pointer':''),id:sessionId || module+':'+at,module,mode,score,at}]);
     localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
     return true;
   } catch { return false; }

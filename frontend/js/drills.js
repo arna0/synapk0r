@@ -147,7 +147,7 @@ function closePracticeDrill() {
 
 function startPracticeDrill(module, skill) {
   if (activePracticeDrill || !drillAvailable(module, skill)
-      || !document.getElementById('resultScreen')?.classList.contains('active')
+      || !['resultScreen','homeScreen'].some(id=>document.getElementById(id)?.classList.contains('active'))
       || document.getElementById('settingsDialog')?.open) return false;
   const dialog = document.createElement('dialog');
   dialog.id = 'practiceDrill';

@@ -101,3 +101,11 @@ test('reading the briefing is excluded from session and IT restoration time', ()
   assert.equal(context.sessionStartedAt, 90000, 'closing an already closed briefing must not reset the clock');
   assert.equal(vm.runInContext('ITIncident.restorationSeconds({ ...itRun, restoredAt: Date.now() })', context), 10);
 });
+
+test('inspecting a non-current scenario object does not count as a reasoning error',()=>{
+ const ctx=vm.createContext({window:{},currentProfession:'it',isActionInProgress:false,state:{misclicks:0},sessionEvents:[],gameNow:()=>1000,sessionStartedAt:0,showGuideToast(){},playTone(){},OBJECT_LABELS:{terminal:'Terminal'},gameText:(ru,en)=>en});
+ vm.runInContext(readFileSync(new URL('../js/scenario.js',import.meta.url),'utf8'),ctx);
+ vm.runInContext("SCENARIOS.it={steps:[{id:'terminal',name:'Read evidence'}]};scenarioState.phase='steps';handleScenarioClick('rack')",ctx);
+ assert.equal(ctx.state.misclicks,0);
+ assert.equal(ctx.sessionEvents[0].ok,true);
+});

@@ -43,3 +43,23 @@ test('history is bounded without losing lifetime attempt counters',()=>{
   assert.equal(run('loadCareerProfile().attempts.length'),120);
   assert.equal(run('loadCareerProfile().professions.barista.guided.runs'),140);
 });
+
+test('merging disjoint full histories counts before trimming and stays idempotent',()=>{
+ const a=context(),b=context();
+ a.run("for(let i=0;i<100;i++)saveCareerResult('it',70,'guided','left'+i)");
+ b.run("for(let i=0;i<100;i++)saveCareerResult('it',80,'guided','right'+i)");
+ const backup=b.run('learningBackup()');
+ assert.equal(a.run('importLearningBackup('+JSON.stringify(backup)+')').ok,true);
+ assert.equal(a.run('loadCareerProfile().professions.it.guided.runs'),200);
+ assert.equal(a.run('loadCareerProfile().attempts.length'),120);
+ a.run('importLearningBackup('+JSON.stringify(backup)+')');
+ assert.equal(a.run('loadCareerProfile().professions.it.guided.runs'),200);
+});
+
+test('practice exports retain learner identity without inventing identity for old records',()=>{
+ const{run}=context();
+ run("saveCareerResult('it',73,'independent','paired',{participantId:'learner-42',language:'kk',device:'touch'})");
+ assert.equal(run('loadCareerProfile().attempts[0].participantId'),'learner-42');
+ assert.match(run('learningCsv(loadCareerProfile().attempts)'),/participant_id/);
+ assert.match(run('learningCsv(loadCareerProfile().attempts)'),/learner-42/);
+});

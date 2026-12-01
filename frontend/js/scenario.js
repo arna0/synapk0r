@@ -154,10 +154,9 @@ function handleScenarioClick(name) {
   if (!step) return;
 
   if (name !== step.id) {
-    state.misclicks++;
-    sessionEvents.push({ t: scenarioNow(), action: `WRONG_OBJECT_${name}_EXPECTED_${step.id}`, ok: false });
-    playTone(160, 'sawtooth', 0.25, 0.12);
-    showGuideToast(`Сейчас нужен другой предмет: «${OBJECT_LABELS[step.id]}» — ${step.name.toLowerCase()}`);
+    // Inspection is exploration; no unsafe action has been performed.
+    sessionEvents.push({ t: scenarioNow(), action: 'INSPECT_OBJECT_' + name, ok: true });
+    showGuideToast(gameText('Текущая задача: ', 'Current task: ', 'Ағымдағы тапсырма: ') + step.name);
     return;
   }
 
