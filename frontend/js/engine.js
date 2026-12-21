@@ -95,20 +95,47 @@ function webglAvailable() {
   }
 }
 
-// Without WebGL the 3D scene cannot start: say so instead of leaving a blank screen.
+// If the 3D scene cannot start, offer a separate non-3D activity for the same profession.
 function showNoWebGL() {
   if (document.getElementById('noWebglNotice')) return;
-  const box = document.createElement('div');
+  const profession = Object.hasOwn(AssessmentCases.professions, currentProfession) ? currentProfession : 'it';
+  const params = new URLSearchParams({ lang: getLanguage(), profession, mode: 'practice' });
+  const box = document.createElement('dialog');
   box.id = 'noWebglNotice';
-  box.style.cssText = 'position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:rgba(15,23,42,.92);padding:24px';
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.setAttribute('aria-labelledby', 'noWebglTitle');
+  box.setAttribute('aria-describedby', 'noWebglDetails');
+  box.style.cssText = 'position:fixed;inset:0;z-index:50;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;display:grid;overflow:auto;background:rgba(15,23,42,.92);padding:clamp(12px,4vw,24px)';
   box.innerHTML =
-    '<div style="max-width:420px;background:#fff;color:#0f172a;border-radius:16px;padding:24px;line-height:1.5">' +
-    '<h3 style="margin:0 0 8px">3D не запускается на этом устройстве</h3>' +
-    '<p style="margin:0 0 16px;color:#475569">Браузер не поддерживает WebGL или он выключен. Откройте симулятор в свежей версии Chrome, Edge или Firefox, либо включите аппаратное ускорение в настройках браузера.</p>' +
-    '<button type="button" style="border:0;border-radius:999px;padding:10px 18px;background:#ff5c39;color:#fff;font-weight:700;cursor:pointer">В главное меню</button>' +
-    '</div>';
-  box.querySelector('button').onclick = () => { box.remove(); showScreen('homeScreen'); };
-  (document.getElementById('gameScreen') || document.body).appendChild(box);
+    '<div style="width:100%;max-width:420px;margin:auto;background:#fff;color:#0f172a;border-radius:16px;padding:24px;line-height:1.5">' +
+    '<h3 id="noWebglTitle" style="margin:0 0 8px">3D не запускается на этом устройстве</h3>' +
+    '<p id="noWebglDetails" style="margin:0 0 16px;color:#475569"></p>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:10px">' +
+    '<a style="display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:999px;background:#a62d1a;color:#fff;font-weight:700"></a>' +
+    '<button type="button" style="min-height:44px;border:0;border-radius:999px;padding:8px 14px;background:#e2e8f0;color:#0f172a;font:inherit;font-weight:700;cursor:pointer">В главное меню</button>' +
+    '</div></div>';
+  box.querySelector('p').textContent = gameText(
+    'Браузер не может запустить WebGL. Вместо 3D-симуляции можно разобрать отдельный учебный случай по этой профессии.',
+    'This browser can’t start WebGL. You can work through a separate text-based case for this profession instead.',
+    'Браузер WebGL-ді іске қоса алмады. 3D-симуляцияның орнына осы мамандық бойынша бөлек мәтіндік тапсырманы орындауға болады.'
+  );
+  const practice = box.querySelector('a');
+  practice.href = 'assessment.html?' + params;
+  practice.textContent = gameText('Открыть текстовую практику', 'Open text-based practice', 'Мәтіндік жаттығуды ашу');
+
+  const dismiss = () => { box.close?.(); box.remove(); };
+  box.querySelector('button').onclick = dismiss;
+  box.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
+
+  // Let the mode's synchronous setup finish, then stop the failed run and its briefing.
+  queueMicrotask(() => {
+    exitToHome();
+    document.getElementById('homeScreen').appendChild(box);
+    if (typeof box.showModal === 'function') box.showModal();
+    else box.setAttribute('open', '');
+    practice.focus();
+  });
 }
 
 function initThreeFPS() {
@@ -659,6 +686,7 @@ function build3DEnvironment() {
     machineObj.add(ceramicCup);
   }
 
+  addBaristaShotDisplay(machineObj);
   machineObj.position.set(-0.50, 1.15, -0.45);
   baristaGroup.add(machineObj);
   interactiveObjects.push(machineObj);

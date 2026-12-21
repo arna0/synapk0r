@@ -4,12 +4,12 @@
 
 let itDashScreen = null, itTermScreen = null;
 let itDbLed = null, itCableObj = null, itAlarmLight = null, itAlarmDome = null;
-let itRackLeds = [];
 let itIncidentOpen = true;
 let itRun = ITIncident.createRun(ITIncident.CASES[0].id);
 let itLastCaseId = null;
 const itText = values => gameText(...values);
 const itCase = () => ITIncident.getCase(itRun.caseId);
+const itReducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
 const IT_PORT_POS = { x: 1.53, y: 1.255, z: -1.19 };
 const IT_CABLE_LOOSE = { x: 1.6, y: 0.95, z: -1.12 };
@@ -28,6 +28,8 @@ function refreshItRoomStatus() {
     itAlarmDome.material.emissiveIntensity = mode === 'pending' ? 0.9 : mode === 'ok' ? 0.05 : 0.3;
   }
   drawItDashboard(mode);
+  if (typeof scenarioState !== 'undefined')
+    scenarioState.group?.getObjectByName('itOperationsWall')?.userData.refreshLegend?.();
 }
 
 function drawItDashboard(mode) {
@@ -35,18 +37,23 @@ function drawItDashboard(mode) {
   const { ctx, canvas, tex } = itDashScreen;
   const w = canvas.width, h = canvas.height;
   const ok = mode === 'ok', pending = mode === 'pending';
-  ctx.fillStyle = '#0F172A';
+  const accent = ok ? '#67E4B7' : pending ? '#FFD071' : '#FF897C';
+  ctx.fillStyle = '#0A1725';
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = ok ? '#059669' : pending ? '#92400E' : '#DC2626';
-  ctx.fillRect(0, 0, w, 64);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '800 30px "Plus Jakarta Sans", sans-serif';
+  ctx.fillStyle = ok ? '#113C35' : pending ? '#4C361B' : '#4B262D';
+  ctx.fillRect(0, 0, w, 88);
+  ctx.fillStyle = accent;
+  ctx.fillRect(0, 0, 9, 88);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
+  ctx.font = '700 19px monospace';
+  ctx.fillText('NOC / 01     SHOP.KZ', 24, 22);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 36px "Plus Jakarta Sans", sans-serif';
   const heading = ok ? gameText('✓ ПОКУПКА ПРОВЕРЕНА', '✓ CHECKOUT VERIFIED', '✓ САТЫП АЛУ ТЕКСЕРІЛДІ')
     : pending ? gameText('ИСПРАВЛЕНИЕ ПРИМЕНЕНО', 'REPAIR APPLIED', 'ТҮЗЕТУ ЕНГІЗІЛДІ')
     : gameText('⚠ СБОЙ · shop.kz', '⚠ OUTAGE · shop.kz', '⚠ АҚАУ · shop.kz');
-  ctx.fillText(heading, 22, 33);
+  ctx.fillText(heading, 22, 59, w - 44);
 
   // uptime graph
   ctx.strokeStyle = '#334155';
@@ -54,7 +61,7 @@ function drawItDashboard(mode) {
   for (let i = 0; i < 5; i++) {
     ctx.beginPath(); ctx.moveTo(22, 110 + i * 30); ctx.lineTo(w - 22, 110 + i * 30); ctx.stroke();
   }
-  ctx.strokeStyle = ok ? '#34D399' : '#F87171';
+  ctx.strokeStyle = ok ? '#67E4B7' : '#FF897C';
   ctx.lineWidth = 4;
   ctx.beginPath();
   const pts = 24;
@@ -66,8 +73,8 @@ function drawItDashboard(mode) {
     i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
   }
   ctx.stroke();
-  ctx.fillStyle = '#94A3B8';
-  ctx.font = '500 16px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#BCD1DF';
+  ctx.font = '500 18px "JetBrains Mono", monospace';
   const graphLabel = pending
     ? gameText('успешные запросы, % · до исправления', 'successful requests, % · before repair', 'сәтті сұраулар, % · түзетуге дейін')
     : gameText('успешные запросы, % · 30 мин', 'successful requests, % · 30 min', 'сәтті сұраулар, % · 30 мин');
@@ -114,9 +121,173 @@ function drawItTerminal(mode) {
 }
 
 // ---------- scene ----------
-function buildItEnvironment(group) {
-  itRackLeds = [];
+// A single indexed mesh per finish. Fine, repeated rack fittings should not
+// cost a draw call (or a cloned grain texture) per lamp, handle or louvre.
+function itBoxBatch(group, name, parts, luminous = false) {
+  const cube = new THREE.BoxGeometry(1, 1, 1);
+  const { position, normal } = cube.attributes;
+  const xyz = [], normals = [], colors = [], indices = [];
+  const tint = new THREE.Color();
+  for (const [x, y, z, w, h, d, color] of parts) {
+    const base = xyz.length / 3;
+    tint.setHex(color).convertSRGBToLinear();
+    for (let i = 0; i < position.count; i++) {
+      xyz.push(x + w * position.getX(i), y + h * position.getY(i), z + d * position.getZ(i));
+      normals.push(normal.getX(i), normal.getY(i), normal.getZ(i));
+      colors.push(tint.r, tint.g, tint.b);
+    }
+    for (const index of cube.index.array) indices.push(base + index);
+  }
+  cube.dispose();
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(xyz, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  const material = luminous
+    ? new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
+    : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.56, metalness: 0.32 });
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.name = name;
+  mesh.userData.gfxDone = true;
+  group.add(mesh);
+}
 
+// One printed equipment wall replaces the old whiteboard. The real, readable
+// dashboard is layered in front of it; the lettering here is wayfinding only.
+function itStationBackdrop() {
+  const { ctx, tex } = makeCanvasScreen(1024, 512);
+  const fill = (color, x, y, w, h) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
+  fill('#233744', 0, 0, 1024, 512);
+  fill('#304A54', 0, 0, 400, 512);
+  fill('#152934', 400, 0, 14, 512);
+  fill('#83E6D7', 430, 46, 7, 89);
+  fill('#2F4554', 442, 147, 512, 260);
+  fill('#12212D', 450, 156, 500, 247);
+  fill('#82989C', 42, 104, 4, 218);
+  fill('#A7EBDE', 0, 479, 1024, 3);
+  for (let x = 45; x < 390; x += 9) fill('#50636C', x, 393, 4, 35);
+  for (let x = 445; x < 960; x += 18) fill('#6A858C', x, 445, 11, 3);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  const label = (str, font, color, x, y, width) => {
+    ctx.font = font; ctx.fillStyle = color; ctx.fillText(str, x, y, width);
+  };
+  label('SYNAPKOR    /    OPS', 'bold 19px monospace', '#A7EBDE', 454, 70, 460);
+  label('NOC / 01', 'bold 66px sans-serif', '#EEF8F5', 450, 132, 475);
+  label('OPS     04', 'bold 19px monospace', '#A7EBDE', 60, 73, 285);
+  label('RUNBOOK', 'bold 40px sans-serif', '#EFF8F5', 58, 137, 315);
+  let printedLanguage;
+  function refreshLegend() {
+    const language = getLanguage();
+    if (printedLanguage === language) return;
+    printedLanguage = language;
+    fill('#304A54', 58, 164, 326, 160);
+    const steps = [
+      gameText('Алерт и логи', 'Alert and logs', 'Ескерту мен журнал'),
+      gameText('Причина и ремонт', 'Cause and repair', 'Себеп пен жөндеу'),
+      gameText('Проверка и отчёт', 'Verify and report', 'Тексеру мен есеп')
+    ];
+    steps.forEach((step, i) => {
+      const y = 198 + 50 * i;
+      label('0' + (i + 1), 'bold 19px monospace', '#A7EBDE', 60, y, 43);
+      label(step, '600 23px sans-serif', '#F0F6F6', 111, y, 265);
+    });
+    tex.needsUpdate = true;
+  }
+  refreshLegend();
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(4, 2),
+    new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  mesh.name = 'itOperationsWall';
+  mesh.userData.refreshLegend = refreshLegend;
+  mesh.position.set(-0.7, 1.39, -2.422);
+  return mesh;
+}
+
+// Eight 64px strips in one local texture: four functional faceplate patterns,
+// two row headers and two spares. All rack faces share one front-facing mesh.
+function itRackFaces(group, slots) {
+  const { ctx, tex } = makeCanvasScreen(512, 512);
+  const fill = (color, x, y, w, h) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
+  for (let type = 0; type < 6; type++) {
+    const y = type * 64;
+    fill(type >= 4 ? '#203741' : ['#53616B', '#46595F', '#A2ADB0', '#617279'][type], 0, y, 512, 64);
+    fill('#B8C7C8', 1, y + 1, 510, 3); fill('#182930', 0, y + 59, 512, 5);
+    for (const x of [5, 482]) {
+      fill('#1D2B30', x, y + 12, 25, 40);
+      fill('#A5B4B6', x + 5, y + 12, 5, 37);
+    }
+    if (type >= 4) {
+      fill('#82E4CE', 38, y + 13, 7, 35);
+      ctx.font = 'bold 32px sans-serif'; ctx.fillStyle = '#EBF6F4';
+      ctx.fillText('ROW A   /   0' + (type - 3), 59, y + 44);
+      continue;
+    }
+    if (type === 0 || type === 3) { // hot-swap drive caddies, with recessed handles
+      for (let i = 0; i < 6; i++) {
+        const x = 43 + 72 * i;
+        fill('#192A32', x, y + 10, 63, 42); fill('#334952', x + 4, y + 13, 54, 29);
+        fill('#90A1A7', x + 8, y + 17, 4, 22); fill('#101D24', x + 19, y + 18, 30, 17);
+        fill(i === 2 || type === 3 ? '#79E3C6' : '#79959D', x + 7, y + 45, 13, 3);
+      }
+    } else if (type === 1) { // two rows of square patch ports
+      for (let col = 0; col < 14; col++) for (let row = 0; row < 2; row++) {
+        const x = 48 + col * 30, v = y + 9 + row * 24;
+        fill('#9BA9AC', x, v, 24, 19); fill('#14272D', x + 3, v + 2, 18, 13);
+        fill('#74BCBA', x + 6, v + 3, 10, 2);
+      }
+    } else { // perforated intake and two service bays
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 16; c++)
+        fill('#45545B', 44 + c * 10 + r % 2 * 4, y + 11 + r * 10, 6, 5);
+      for (const x of [218, 349]) {
+        fill('#58696F', x, y + 11, 119, 39); fill('#23363D', x + 9, y + 16, 88, 25);
+        fill('#CFD7D4', x + 11, y + 20, 63, 4); fill('#69D5C4', x + 106, y + 20, 5, 12);
+      }
+    }
+  }
+  const positions = [], uvs = [], indices = [];
+  for (const [x, y, w, h, strip] of slots) {
+    const n = positions.length / 3;
+    for (const [dx, dy] of [[-1,-1],[1,-1],[1,1],[-1,1]])
+      positions.push(x + dx * w / 2, y + dy * h / 2, -1.203);
+    const lo = 1 - ((strip + 1) * 64 - 0.5) / 512, hi = 1 - (strip * 64 + 0.5) / 512;
+    uvs.push(0,lo,1,lo,1,hi,0,hi); indices.push(n,n+1,n+2,n,n+2,n+3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  const faces = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  faces.name = 'itRackFaceplates'; faces.userData.gfxDone = true;
+  group.add(faces);
+}
+
+function itInstallRacks(group) {
+  const metal = [], rails = [], slots = [];
+  for (const [index, x] of [1.3, 2.15].entries()) {
+    // Recessed shell, protruding stanchions, toe-kick and cap. Slot 06
+    // deliberately remains open for the independently pickable db-01.
+    metal.push([x,1.04,-1.72,.73,2.04,.91,0x283844], [x,.075,-1.65,.79,.11,.94,0x15252E],
+      [x,2.06,-1.68,.80,.12,.94,0x536972], [x,1.05,-1.24,.67,1.99,.038,0x15252D]);
+    for (const side of [-1, 1]) {
+      metal.push([x + side * .349,1.04,-1.229,.033,1.94,.075,0x7C9499]);
+      rails.push([x + side * .348,1.04,-1.188,.009,1.9,.006,0x79C9C4]);
+    }
+    for (let i = 0; i < 10; i++) {
+      if (!index && i === 6) continue;
+      slots.push([x, .22 + i * .172, .632, .145, (i + index) % 4]);
+    }
+    slots.push([x,1.934,.63,.112,4 + index]);
+  }
+  // A suspended ladder rather than a solid ceiling plank.
+  for (const z of [-1.53,-1.18]) metal.push([1.73,2.31,z,1.98,.065,.045,0x5A747F]);
+  for (let i = 0; i < 8; i++) metal.push([.82 + i * .26,2.29,-1.355,.045,.028,.35,0x7A9095]);
+  for (const x of [.84,2.62]) metal.push([x,2.55,-1.5,.024,.48,.024,0x60767D]);
+  itBoxBatch(group, 'itRackChassis', metal);
+  itBoxBatch(group, 'itRackLightRails', rails, true);
+  itRackFaces(group, slots);
+}
+
+function buildItEnvironment(group) {
   // Room: raised-floor tiles, dark walls
   const floorCanvas = makeCanvasScreen(256, 256);
   floorCanvas.ctx.fillStyle = '#5B6573';
@@ -153,21 +324,24 @@ function buildItEnvironment(group) {
   itAlarmDome.position.set(0, 2.95, -2.42);
   group.add(itAlarmDome);
 
-  // Whiteboard with the on-call runbook
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.95), new THREE.MeshStandardMaterial({
-    map: createTextTexture([
-      { text: 'ДЕЖУРСТВО · RUNBOOK', font: '800 30px "Plus Jakarta Sans", sans-serif' },
-      { text: '1 алерт  2 логи  3 причина', font: '600 24px "Plus Jakarta Sans", sans-serif' },
-      { text: '4 исправить  5 проверить', font: '600 24px "Plus Jakarta Sans", sans-serif' },
-      { text: '6 сообщить бизнесу', font: '600 24px "Plus Jakarta Sans", sans-serif' }
-    ], '#F8FAFC', '#1E3A8A', 512, 288),
-    roughness: 0.5
-  }));
-  board.position.set(-0.4, 1.75, -2.48);
-  group.add(board);
+  // The NOC wall frames the live incident rather than competing with it.
+  group.add(itStationBackdrop());
+  const wallX = 0, wallY = 1.16, wallZ = -2.285, wallWidth = 1.76, wallHeight = .99;
+  itBoxBatch(group, 'itConsoleFrame', [
+    [wallX,wallY,-2.36,wallWidth + .075,wallHeight + .08,.123,0x172A36],
+    [-1.12,.32,-2.435,3.15,.085,.07,0x586F78], [1.01,1.42,-2.392,.09,2.14,.085,0x526C76],
+    [-2.73,1.42,-2.392,.09,2.14,.085,0x526C76],
+    [-1.2,.64,-.99,1.82,.18,.65,0x354851], [-1.91,.35,-1.05,.34,.62,.58,0x465A64]
+  ]);
+  itBoxBatch(group, 'itStationTrim', [
+    [-1.2,.713,-.592,1.70,.014,.012,0x9FDDD4],
+    [.87,wallY,-2.288,.008,wallHeight,.008,0x9BD4CB],
+    [.50,.009,-.53,.032,.008,2.46,0x76B0A8], [.565,.009,-.53,.014,.008,2.46,0xBCC8BB],
+    [1.36,.009,-.96,1.71,.008,.028,0x76B0A8]
+  ], true);
 
   // Desk
-  const deskTop = box(1.9, 0.05, 0.8, 0xE5E7EB, { roughness: 0.4 });
+  const deskTop = box(1.9, 0.05, 0.8, 0x526878, { roughness: 0.58 });
   deskTop.position.set(-1.2, 0.76, -1.0);
   group.add(deskTop);
   for (const [lx, lz] of [[-2.1, -1.35], [-0.3, -1.35], [-2.1, -0.65], [-0.3, -0.65]]) {
@@ -191,6 +365,12 @@ function buildItEnvironment(group) {
   monitor.position.set(-1.6, 0.785, -1.2);
   monitor.rotation.y = 0.2;
   group.add(monitor);
+  const wallScreen = new THREE.Mesh(new THREE.PlaneGeometry(wallWidth, wallHeight), dash.material);
+  wallScreen.name = 'itWallDashboard';
+  wallScreen.position.set(wallX, wallY, wallZ);
+  group.add(wallScreen);
+  // A second surface of the same instrument, not a second target or simulation.
+  monitor.attach(wallScreen);
   interactiveObjects.push(monitor);
   refreshItRoomStatus();
 
@@ -229,31 +409,7 @@ function buildItEnvironment(group) {
   pole.position.set(-1.2, 0.23, -0.25);
   group.add(seat, chairBack, pole);
 
-  // Server racks
-  function buildRack(x, withDb) {
-    const rack = new THREE.Group();
-    const shell = box(0.72, 2.0, 0.9, 0x151A21, { metalness: 0.5, roughness: 0.4 });
-    shell.position.set(0, 1.0, 0);
-    rack.add(shell);
-    for (let i = 0; i < 10; i++) {
-      const y = 0.22 + i * 0.172;
-      if (withDb && i === 6) continue; // db-01 slot is its own interactive object
-      const unit = box(0.62, 0.13, 0.04, 0x2A313B, { metalness: 0.6, roughness: 0.3 });
-      unit.position.set(0, y, 0.45);
-      rack.add(unit);
-      for (let l = 0; l < 3; l++) {
-        const led = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.01), new THREE.MeshStandardMaterial({ color: 0x22C55E, emissive: 0x22C55E, emissiveIntensity: 1 }));
-        led.position.set(-0.26 + l * 0.03, y, 0.475);
-        led.userData.phase = Math.random() * 10;
-        rack.add(led);
-        itRackLeds.push(led);
-      }
-    }
-    rack.position.set(x, 0, -1.7);
-    group.add(rack);
-  }
-  buildRack(1.3, true);
-  buildRack(2.15, false);
+  itInstallRacks(group);
 
   // db-01 (failed server)
   const db = new THREE.Group();
@@ -290,18 +446,11 @@ function buildItEnvironment(group) {
   group.add(itCableObj);
   interactiveObjects.push(itCableObj);
 
-  // Cable tray above racks
-  const tray = box(1.8, 0.05, 0.3, 0x6B7280, { metalness: 0.7 });
-  tray.position.set(1.7, 2.3, -1.4);
-  group.add(tray);
 }
 
 function updateItEnvironment(time) {
-  itRackLeds.forEach(led => {
-    led.material.emissiveIntensity = Math.sin(time * 9 + led.userData.phase) > 0.2 ? 1.6 : 0.2;
-  });
   if (itAlarmLight && itIncidentOpen && !itRun.repaired) {
-    const pulse = Math.pow(Math.max(0, Math.sin(time * 5)), 4) * 2.2;
+    const pulse = itReducedMotion?.matches ? 0.85 : Math.pow(Math.max(0, Math.sin(time * 5)), 4) * 2.2;
     itAlarmLight.intensity = pulse;
     itAlarmDome.material.emissiveIntensity = 0.3 + pulse * 0.6;
   }

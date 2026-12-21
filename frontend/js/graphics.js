@@ -134,7 +134,62 @@ function gfxMood(module) {
   return mood;
 }
 
-// Atmosphere props sit against the walls and are excluded from interaction raycasts.
+// Cache only CPU data. Each room owns its GPU geometry/material via disposeRoom().
+let cafeDishRackRequest;
+function loadCafeDishRack() {
+  if (cafeDishRackRequest) return cafeDishRackRequest;
+  cafeDishRackRequest = new Promise((resolve, reject) => {
+    // A relative classic script also works in native file:// Flutter WebViews.
+    const script = document.createElement('script');
+    script.src = 'models/kaykit-dishrack.js';
+    script.onload = () => {
+      const data = window.SynapKorDishRackData;
+      delete window.SynapKorDishRackData;
+      script.remove();
+      const ints = (array, count, min, max) => Array.isArray(array) && array.length === count &&
+        array.every(n => Number.isInteger(n) && n >= min && n <= max);
+      const n = data?.p?.length / 3;
+      if (data?.v !== 1 || !Number.isInteger(n) || n < 3 || n > 1020 ||
+          !ints(data.p, n * 3, -8192, 8192) || !ints(data.n, n * 3, -127, 127) ||
+          !ints(data.c, n * 3, 0, 255) || !ints(data.i, 880 * 3, 0, n - 1)) {
+        reject(new Error('Invalid café dish rack')); return;
+      }
+      resolve({
+        position: Float32Array.from(data.p, q => q / 4096),
+        normal: Int8Array.from(data.n),
+        color: Uint8Array.from(data.c),
+        index: Uint16Array.from(data.i),
+      });
+    };
+    script.onerror = () => { script.remove(); reject(new Error('Café dish rack unavailable')); };
+    document.head.appendChild(script);
+  }).catch(error => { cafeDishRackRequest = null; throw error; });
+  return cafeDishRackRequest;
+}
+
+function addCafeDishRack(room, details) {
+  loadCafeDishRack().then(data => {
+    if (room.parent !== scene || !room.visible || details.parent !== room ||
+        currentProfession !== 'barista' || !document.getElementById('gameScreen')?.classList.contains('active')) return;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(data.position, 3));
+    geometry.setAttribute('normal', new THREE.BufferAttribute(data.normal, 3, true));
+    geometry.setAttribute('color', new THREE.BufferAttribute(data.color, 3, true));
+    geometry.setIndex(new THREE.BufferAttribute(data.index, 1));
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }));
+    mesh.name = 'cafeDishRack';
+    mesh.userData.gfxDone = true;
+    mesh.receiveShadow = true;
+    // On the back-right of the worktop, behind the milk and clear of every task target.
+    mesh.position.set(0.61, 1.151, -0.99);
+    mesh.rotation.y = 0.75;
+    mesh.scale.setScalar(0.31);
+    details.add(mesh);
+    requestSceneFrame();
+  }, () => { /* Optional dressing: all original props and interactions remain available. */ });
+}
+
+// Atmosphere props are excluded from interaction raycasts.
 function dressRoom(module, room) {
   if (!room || room.getObjectByName('roomDetails')) return;
   const details = new THREE.Group();
@@ -169,6 +224,7 @@ function dressRoom(module, room) {
   }
 
   if (module === 'barista') {
+    addCafeDishRack(room, details);
     block(9.7, 0.18, 0.06, 0, 0.18, -2.43, timber);
     for (const side of [-1, 1]) {
       const x = side * 2.62;

@@ -1,5 +1,66 @@
 // SynapKor — Module "Barista": quest 1 (recipe), quest 2 (guest conflict), quest 3 (purchasing).
 
+// The panel belongs to the machine, so rebuilding the room releases its texture with the other props.
+const SHOT_DISPLAY = {
+  ready:      { label: ['ГОТОВА', 'READY', 'ДАЙЫН'],       range: '25–30', zone: -1 },
+  brewing:    { label: ['ПРОЛИВ', 'BREWING', 'ДЕМДЕЛУДЕ'], range: '25–30', zone: -1 },
+  under:      { label: ['РАНО', 'TOO SHORT', 'ЕРТЕ'],      range: '< 25',  zone: 0 },
+  'in-range': { label: ['В НОРМЕ', 'IN RANGE', 'ДӘЛ'],     range: '25–30', zone: 1 },
+  over:       { label: ['ПОЗДНО', 'TOO LONG', 'КЕШ'],      range: '> 30',  zone: 2 },
+};
+
+function addBaristaShotDisplay(machine) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512; canvas.height = 128;
+  const map = new THREE.CanvasTexture(canvas);
+  map.encoding = THREE.sRGBEncoding;
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.1625),
+    new THREE.MeshBasicMaterial({ map, toneMapped: false }));
+  screen.name = 'shotDisplay';
+  screen.position.set(0, 0.45, 0.322); // flush with the existing black bezel; gauges flank the display
+  screen.raycast = () => {}; // let every pointer hit the original machine geometry
+  machine.add(screen);
+  setBaristaShotDisplay('ready', machine);
+}
+
+function setBaristaShotDisplay(mode, machine = typeof machineObj === 'undefined' ? null : machineObj) {
+  const screen = machine?.getObjectByName('shotDisplay');
+  if (!screen) return;
+  if (!Object.hasOwn(SHOT_DISPLAY, mode)) mode = 'ready';
+  const {label, range, zone} = SHOT_DISPLAY[mode];
+  const texture = screen.material.map, ctx = texture.image.getContext('2d');
+  if (!ctx) return;
+  screen.userData.mode = mode;
+  ctx.fillStyle = '#0a2528'; ctx.fillRect(0, 0, 512, 128);
+  ctx.fillStyle = '#1c5152'; ctx.fillRect(0, 0, 512, 4);
+  ctx.fillStyle = '#f1fff6'; ctx.textBaseline = 'middle';
+  ctx.font = 'bold 40px system-ui,sans-serif';
+  ctx.fillText(gameText(...label), 17, 43, 260);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#bcf6dc'; ctx.font = 'bold 39px monospace';
+  ctx.fillText(range + ' ' + gameText('с', 's', 'с'), 495, 43, 208);
+  ctx.textAlign = 'left';
+  // Position and text carry the meaning even when the three colors cannot be distinguished.
+  const colors = ['#ffc175', '#87edc3', '#fea491'];
+  for (let i = 0; i < 3; i++) {
+    const x = 17 + i * 162;
+    ctx.fillStyle = i === zone ? colors[i] : '#48716f';
+    ctx.fillRect(x, 93, 153, i === zone ? 15 : 8);
+    if (i === zone) {
+      ctx.fillStyle = '#fff9e8'; ctx.beginPath();
+      ctx.moveTo(x + 68, 74); ctx.lineTo(x + 86, 74); ctx.lineTo(x + 77, 88);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  texture.needsUpdate = true;
+}
+
+if (typeof window !== 'undefined') window.addEventListener?.('synapkor:language', () => {
+  if (typeof currentProfession !== 'undefined' && currentProfession === 'barista' && typeof machineObj !== 'undefined') {
+    const screen = machineObj?.getObjectByName('shotDisplay');
+    if (screen) setBaristaShotDisplay(screen.userData.mode, machineObj);
+  }
+});
+
 // ================= QUEST 1: HARD SKILLS PIPELINE =================
 function handleFPSObjectClick(name) {
   if (isActionInProgress) return;
@@ -56,6 +117,7 @@ function executeStepAction(stepIdx, onComplete) {
       });
       break;
     case 3:
+      setBaristaShotDisplay('brewing');
       playEspressoFlowSound();
       espressoStreamParticles.visible = true;
       cupLiquidMesh.visible = true;
@@ -63,6 +125,7 @@ function executeStepAction(stepIdx, onComplete) {
       animateProp(cupLiquidMesh, { scale: [1, 0.30, 1] }, 1800);
       showActionProgressBar('ЭКСТРАКЦИЯ ЭСПРЕССО (9 БАР)...', 2000, () => {
         espressoStreamParticles.visible = false;
+        setBaristaShotDisplay(state.extractionOutcome);
         playSuccessChime(); finish();
       });
       break;
@@ -165,7 +228,9 @@ function handleConflictAnswer(opt) {
     isActionInProgress = true;
     const before = fit.scores.timing ?? 0;
     const remakeEventStart = sessionEvents.length;
+    setBaristaShotDisplay('brewing');
     mgShot(() => {
+      setBaristaShotDisplay(state.extractionOutcome);
       isActionInProgress = false;
       // The assessment retains earlier mistakes; recovery uses this attempt's own score.
       const attempt = sessionEvents.slice(remakeEventStart).reverse().find(event => /^MINIGAME_TIMING_\d+$/.test(event.action));
