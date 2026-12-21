@@ -15,20 +15,38 @@ const IT_PORT_POS = { x: 1.53, y: 1.255, z: -1.19 };
 const IT_CABLE_LOOSE = { x: 1.6, y: 0.95, z: -1.12 };
 
 // ---------- screen drawings ----------
+// Rebuild both cues from the accepted incident state, including after resume or a language change.
+function refreshItRoomStatus() {
+  itIncidentOpen = itRun.restoredAt === null;
+  const mode = !itIncidentOpen ? 'ok' : itRun.repaired ? 'pending' : itRun.stage > 0 ? 'details' : 'alert';
+  if (itAlarmLight && itAlarmDome) {
+    const color = mode === 'pending' ? 0xFFB020 : mode === 'ok' ? 0x22C55E : 0xFF2D2D;
+    itAlarmLight.color.setHex(color);
+    itAlarmDome.material.color.setHex(color);
+    itAlarmDome.material.emissive.setHex(color);
+    itAlarmLight.intensity = mode === 'pending' ? 0.8 : 0;
+    itAlarmDome.material.emissiveIntensity = mode === 'pending' ? 0.9 : mode === 'ok' ? 0.05 : 0.3;
+  }
+  drawItDashboard(mode);
+}
+
 function drawItDashboard(mode) {
   if (!itDashScreen) return;
   const { ctx, canvas, tex } = itDashScreen;
   const w = canvas.width, h = canvas.height;
-  const ok = mode === 'ok';
+  const ok = mode === 'ok', pending = mode === 'pending';
   ctx.fillStyle = '#0F172A';
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = ok ? '#059669' : '#DC2626';
+  ctx.fillStyle = ok ? '#059669' : pending ? '#92400E' : '#DC2626';
   ctx.fillRect(0, 0, w, 64);
   ctx.fillStyle = '#FFFFFF';
   ctx.font = '800 30px "Plus Jakarta Sans", sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(ok ? gameText('✓ ПОКУПКА ПРОВЕРЕНА', '✓ CHECKOUT VERIFIED', '✓ САТЫП АЛУ ТЕКСЕРІЛДІ') : '⚠ ALERT · shop.kz', 22, 33);
+  const heading = ok ? gameText('✓ ПОКУПКА ПРОВЕРЕНА', '✓ CHECKOUT VERIFIED', '✓ САТЫП АЛУ ТЕКСЕРІЛДІ')
+    : pending ? gameText('ИСПРАВЛЕНИЕ ПРИМЕНЕНО', 'REPAIR APPLIED', 'ТҮЗЕТУ ЕНГІЗІЛДІ')
+    : gameText('⚠ СБОЙ · shop.kz', '⚠ OUTAGE · shop.kz', '⚠ АҚАУ · shop.kz');
+  ctx.fillText(heading, 22, 33);
 
   // uptime graph
   ctx.strokeStyle = '#334155';
@@ -50,7 +68,10 @@ function drawItDashboard(mode) {
   ctx.stroke();
   ctx.fillStyle = '#94A3B8';
   ctx.font = '500 16px "JetBrains Mono", monospace';
-  ctx.fillText(gameText('успешные запросы, % · 30 мин', 'successful requests, % · 30 min', 'сәтті сұраулар, % · 30 мин'), 22, 262);
+  const graphLabel = pending
+    ? gameText('успешные запросы, % · до исправления', 'successful requests, % · before repair', 'сәтті сұраулар, % · түзетуге дейін')
+    : gameText('успешные запросы, % · 30 мин', 'successful requests, % · 30 min', 'сәтті сұраулар, % · 30 мин');
+  ctx.fillText(graphLabel, 22, 262);
 
   ctx.font = '600 20px "JetBrains Mono", monospace';
   if (mode === 'alert') {
@@ -61,6 +82,10 @@ function drawItDashboard(mode) {
     ctx.fillText('POST /checkout · HTTP 503', 22, 296);
     ctx.fillStyle = '#FDE68A';
     ctx.fillText(gameText('Нужна диагностика зависимости', 'Dependency diagnosis needed', 'Тәуелділікті диагностикалау қажет'), 22, 322);
+  } else if (pending) {
+    ctx.fillStyle = '#FDE68A';
+    ctx.fillText(gameText('Покупка ещё не проверена', 'Checkout not verified yet', 'Төлем әлі тексерілмеді'), 22, 296);
+    ctx.fillText(gameText('Проверьте сервис и тестовый заказ', 'Check readiness and a test order', 'Қызмет пен сынақ тапсырысты тексеріңіз'), 22, 322);
   } else {
     ctx.fillStyle = '#6EE7B7';
     ctx.fillText('/ready 200 · POST /checkout 201', 22, 296);
@@ -91,7 +116,6 @@ function drawItTerminal(mode) {
 // ---------- scene ----------
 function buildItEnvironment(group) {
   itRackLeds = [];
-  itIncidentOpen = true;
 
   // Room: raised-floor tiles, dark walls
   const floorCanvas = makeCanvasScreen(256, 256);
@@ -168,7 +192,7 @@ function buildItEnvironment(group) {
   monitor.rotation.y = 0.2;
   group.add(monitor);
   interactiveObjects.push(monitor);
-  drawItDashboard('alert');
+  refreshItRoomStatus();
 
   // Laptop with terminal
   const laptop = new THREE.Group();
@@ -276,10 +300,10 @@ function updateItEnvironment(time) {
   itRackLeds.forEach(led => {
     led.material.emissiveIntensity = Math.sin(time * 9 + led.userData.phase) > 0.2 ? 1.6 : 0.2;
   });
-  if (itAlarmLight) {
-    const pulse = itIncidentOpen ? Math.pow(Math.max(0, Math.sin(time * 5)), 4) * 2.2 : 0;
+  if (itAlarmLight && itIncidentOpen && !itRun.repaired) {
+    const pulse = Math.pow(Math.max(0, Math.sin(time * 5)), 4) * 2.2;
     itAlarmLight.intensity = pulse;
-    itAlarmDome.material.emissiveIntensity = itIncidentOpen ? 0.3 + pulse * 0.6 : 0.05;
+    itAlarmDome.material.emissiveIntensity = 0.3 + pulse * 0.6;
   }
 }
 
@@ -361,7 +385,7 @@ function itAcceptExercise(exerciseId, result) {
   const next = ITIncident.completeExercise(itRun, exerciseId, result, gameNow());
   if (next === itRun) return false;
   itRun = next;
-  if (exerciseId === 'it.triage') drawItDashboard('details');
+  if (['it.triage', 'it.repair', 'it.verify'].includes(exerciseId)) refreshItRoomStatus();
   if (exerciseId === 'it.evidence') drawItTerminal('logs');
   if (exerciseId === 'it.diagnose') drawItTerminal('diagnosis');
   if (exerciseId === 'it.repair') {
@@ -376,8 +400,6 @@ function itAcceptExercise(exerciseId, result) {
     drawItTerminal('restart');
   }
   if (exerciseId === 'it.verify') {
-    itIncidentOpen = false;
-    drawItDashboard('ok');
     scenarioState.restorationTime = ITIncident.restorationSeconds(itRun);
     state.timer = scenarioState.restorationTime;
     clearInterval(state.timerInterval);

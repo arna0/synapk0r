@@ -22,5 +22,9 @@ function copyDir(from, to) {
 
 rmSync(dest, { recursive: true, force: true });
 copyDir(src, dest);
+// Keep the video's relative URL identical in Pages, the preview and bundled WebViews.
+const demoDir = path.join(dest, '..', 'docs');
+mkdirSync(demoDir, { recursive: true });
+copyFileSync(path.join(root, 'docs', 'demo.mp4'), path.join(demoDir, 'demo.mp4'));
 execFileSync(process.execPath, [path.join(root, 'scripts/check-assets.mjs')], { stdio: 'inherit' });
 console.log(`Synced ${path.relative(root, src)} -> ${path.relative(root, dest)}`);

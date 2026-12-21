@@ -26,6 +26,7 @@ flutter:
   uses-material-design: true
   # Web client copied from ../frontend by `node ../scripts/sync-frontend.mjs`
   assets:
+    - assets/docs/demo.mp4
     - assets/sim/
     - assets/sim/css/
     - assets/sim/js/

@@ -258,10 +258,11 @@ Backend tests:
 npm test
 ```
 
-**2. Frontend only (no AI).** Works offline too: Three.js is in `frontend/vendor/`. Any static server will do:
+**2. Frontend only (no AI).** Works offline too: Three.js is in `frontend/vendor/`. Run a local static server from the repository root so the frontend can also reach the demo in `docs/`:
 ```bash
-python -m http.server 8080 --directory frontend
+python -m http.server 8080 --bind 127.0.0.1
 ```
+Open <http://127.0.0.1:8080/frontend/>.
 GitHub Pages uses the root `index.html`, which redirects to `frontend/`. The frontend automatically connects to the hosted reviews and rule-based feedback API. This host has no Claude key configured. For a different backend, pass its address as a parameter: `frontend/?api=https://your-backend`, after adding that origin to `ALLOWED_API_ORIGINS` in `frontend/js/config.js` (other addresses are ignored, so a crafted link cannot send a player's session somewhere else).
 
 **3. Mobile and web app (Flutter 3.22+):**

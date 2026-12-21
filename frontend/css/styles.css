@@ -2195,3 +2195,18 @@ html[lang="kk"] .obj-label.target::before { content: 'Осында · '; }
   .vr-status-left, .vr-status-pill { min-width: 0; }
   #vrQuestTitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* Homepage demo: a quiet secondary action, a native modal on demand. */
+#homeScreen .demo-open, #homeScreen .demo-close { appearance: none; font: inherit; cursor: pointer; }
+#homeScreen .demo-open { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 3px; border: 0; background: transparent; color: var(--home-accent, #493399); font-size: 14px; font-weight: 700; }
+#homeScreen .demo-open:hover span { text-decoration: underline; }
+#homeScreen .home-demo { width: min(660px, calc(100% - 32px)); max-width: 100%; max-height: 90vh; max-height: 90dvh; box-sizing: border-box; overflow: auto; margin: auto; padding: clamp(16px, 3vw, 28px); border: 0; border-radius: 18px; background: #fff; color: #252135; box-shadow: 0 20px 60px #19132d40; }
+#homeScreen .home-demo:not([open]) { display: none; }
+#homeScreen .home-demo::backdrop { background: #19132dbd; }
+#homeScreen .home-demo-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+#homeScreen .home-demo h2 { margin: 0; font-size: clamp(18px, 3vw, 24px); line-height: 1.2; }
+#homeScreen .demo-close { min-height: 44px; padding: 4px 10px; border: 1px solid #c3bed2; border-radius: 8px; background: #fff; color: #332c49; font-size: 13px; font-weight: 600; }
+#homeScreen .home-demo video { display: block; width: 100%; height: auto; aspect-ratio: 16/9; border-radius: 10px; background: #181621; }
+#homeScreen .home-demo p { margin: 14px 0; font-size: 14px; line-height: 1.6; }
+#homeScreen .demo-try { min-height: 44px; padding: 10px 16px; border: 0; border-radius: 10px; background: var(--home-accent, #493399); color: white; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+#homeScreen :is(.demo-open, .home-demo button, .home-demo a):focus-visible { outline: 3px solid #705ac0; outline-offset: 3px; }

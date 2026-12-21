@@ -26,6 +26,7 @@ backend/.env
 mobile/.dart_tool/
 mobile/build/
 mobile/assets/sim/
+mobile/assets/docs/demo.mp4
 backend/data/
 
 # Local browser test tooling and results

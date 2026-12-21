@@ -386,7 +386,7 @@ window.addEventListener('synapkor:language',()=>{
   if(typeof currentProfession==='undefined' || !document.getElementById('gameScreen')?.classList.contains('active'))return;
   if(typeof renderGuide==='function')renderGuide(true);
   if(currentProfession==='it' && typeof scenarioState!=='undefined') {
-    drawItDashboard(itRun.restoredAt!==null?'ok':scenarioState.step>0?'details':'alert');
+    refreshItRoomStatus();
     if(scenarioState.step>=2)drawItTerminal(scenarioState.step>=4?'restart':scenarioState.step>=3?'diagnosis':'logs');
   }
   if(currentProfession==='doctor') {drawDocCard(scenarioState.step>=1);drawDocVitals();}

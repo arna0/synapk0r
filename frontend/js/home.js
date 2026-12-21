@@ -2,6 +2,13 @@
 // and the barista illustration reused inside the hero's "game window".
 
 const HOME_EN = {
+  "Посмотреть демо · 60 с": "Watch demo · 60 sec",
+  "Дежурство IT-инженера: демо": "IT shift: demo",
+  "Закрыть демо": "Close demo",
+  "В интернет-магазине сбой. В ролике дежурный инженер разбирает инцидент, а в конце получает отчёт по навыкам. Потом можно пройти ту же смену самостоятельно.": "An online store is down. Watch the on-call engineer investigate the incident and get a skills report. Then try the same shift yourself.",
+  "Не удалось воспроизвести видео.": "The video could not be played.",
+  "Скачать видео": "Download video",
+  "Пройти IT-сценарий": "Try the IT scenario",
   'Что внутри': 'What’s inside',
   'профессии': 'professions',
   'мини-игр': 'mini-games',
@@ -55,6 +62,13 @@ const HOME_EN = {
 };
 
 const HOME_KK = {
+  "Посмотреть демо · 60 с": "Демоны көру · 60 с",
+  "Дежурство IT-инженера: демо": "IT-инженердің кезекшілігі: демо",
+  "Закрыть демо": "Демоны жабу",
+  "В интернет-магазине сбой. В ролике дежурный инженер разбирает инцидент, а в конце получает отчёт по навыкам. Потом можно пройти ту же смену самостоятельно.": "Интернет-дүкенде ақау шықты. Видеода кезекші инженер ақаудың себебін анықтап, соңында дағдылары туралы есеп алады. Содан кейін сол ауысымды өзіңіз өтіп көріңіз.",
+  "Не удалось воспроизвести видео.": "Видеоны ойнату мүмкін болмады.",
+  "Скачать видео": "Видеоны жүктеп алу",
+  "Пройти IT-сценарий": "IT-сценарийді бастау",
   'Что внутри': 'Ішінде не бар',
   'профессии': 'мамандық',
   'мини-игр': 'мини-ойын',
@@ -159,4 +173,39 @@ if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-mot
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => home.classList.toggle('hero-out-of-view', !entry.isIntersecting)).observe(stage);
   }
+})();
+
+// Keep the media URL out of the initial document: preload="none" alone is only a hint.
+(function homeDemo() {
+  const dialog = document.getElementById('homeDemo');
+  const open = document.getElementById('homeDemoOpen');
+  if (!dialog || !open) return;
+  const video = document.getElementById('homeDemoVideo');
+  const error = document.getElementById('homeDemoError');
+  const source = error.querySelector('a').href;
+  const release = () => {
+    if (!video.hasAttribute('src')) return;
+    video.pause();
+    video.removeAttribute('src');
+    video.preload = 'none';
+    video.load();
+    error.hidden = true;
+  };
+  open.addEventListener('click', () => {
+    if (typeof dialog.showModal !== 'function') { location.assign(source); return; }
+    dialog.showModal();
+    video.preload = 'metadata';
+    video.src = source;
+  });
+  video.addEventListener('error', () => {
+    if (dialog.open && video.hasAttribute('src')) error.hidden = false;
+  });
+  const dismiss = () => { release(); dialog.close(); };
+  document.getElementById('homeDemoClose').addEventListener('click', dismiss);
+  dialog.addEventListener('cancel', release);
+  dialog.addEventListener('close', () => { if (!dialog.open) release(); });
+  document.getElementById('homeDemoTry').addEventListener('click', () => {
+    dismiss();
+    startScenario('it');
+  });
 })();

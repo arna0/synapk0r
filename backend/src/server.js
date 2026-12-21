@@ -131,6 +131,9 @@ export function createApp({ surveyFile = SURVEY_FILE } = {}) {
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
+  // Pages serves this sibling of frontend/ directly; expose only the same public asset locally.
+  app.get('/docs/demo.mp4', (req, res) => res.sendFile(path.resolve(FRONTEND_DIR, '../docs/demo.mp4')));
+
   // Web client
   app.use(express.static(FRONTEND_DIR));
 

@@ -10,7 +10,7 @@
   <!-- Three.js r128 is bundled locally so the demo works without internet; CDN is only a fallback -->
   <script src="vendor/three.min.js"></script>
   <script>window.THREE || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
-  <link rel="stylesheet" href="css/styles.css?v=20261138">
+  <link rel="stylesheet" href="css/styles.css?v=20261221-demo">
   <link rel="stylesheet" href="css/motion.css?v=3">
   <link rel="stylesheet" href="css/report.css?v=20261130-assessment">
   <link rel="stylesheet" href="css/progress.css?v=20261130-assessment">
@@ -59,7 +59,10 @@
           <p>Выполните настоящие рабочие задачи от первого лица. Гид подскажет каждый шаг, а в конце вы получите отчёт: точность, ошибки, время и зоны роста.</p>
           <div class="hero-actions">
             <a class="hero-cta" href="#modules">Выбрать профессию</a>
-            <a class="hero-link" href="#features">Что внутри</a>
+            <button type="button" class="demo-open" id="homeDemoOpen" aria-haspopup="dialog" aria-controls="homeDemo">
+              <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.6"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg>
+              <span>Посмотреть демо · 60 с</span>
+            </button>
           </div>
           <ul class="hero-proof">
             <li><b>4</b><span>профессии</span></li>
@@ -101,6 +104,17 @@
 
         <a class="hero-scroll" href="#modules"><span class="mouse"></span>Листайте вниз</a>
       </section>
+
+      <dialog id="homeDemo" class="home-demo" aria-labelledby="homeDemoTitle" aria-describedby="homeDemoSummary">
+        <div class="home-demo-head">
+          <h2 id="homeDemoTitle">Дежурство IT-инженера: демо</h2>
+          <button type="button" class="demo-close" id="homeDemoClose" autofocus>Закрыть демо</button>
+        </div>
+        <video id="homeDemoVideo" controls playsinline preload="none" width="1280" height="720" aria-labelledby="homeDemoTitle" aria-describedby="homeDemoSummary"></video>
+        <p id="homeDemoSummary">В интернет-магазине сбой. В ролике дежурный инженер разбирает инцидент, а в конце получает отчёт по навыкам. Потом можно пройти ту же смену самостоятельно.</p>
+        <p id="homeDemoError" role="status" hidden><span>Не удалось воспроизвести видео.</span> <a href="../docs/demo.mp4" download="SynapKor-IT-demo.mp4">Скачать видео</a></p>
+        <button type="button" class="demo-try" id="homeDemoTry">Пройти IT-сценарий</button>
+      </dialog>
 
       <section class="home-section home-strip" aria-label="Коротко">
         <div><b>Мини-игры</b><span>вместо кликов: каждое действие — упрощённый реальный навык</span></div>
@@ -385,6 +399,7 @@
       <footer class="home-footer">
         <span class="home-footer-brand">SYNAPKOR</span>
         <span>Студенческий проект · НИШ Шымкент</span>
+        <a href="#features">Что внутри</a>
         <a href="https://github.com/arna0/synapk0r" target="_blank" rel="noopener">GitHub</a>
       </footer>
     </main>
@@ -719,14 +734,14 @@
 <script src="js/career.js?v=20261130-assessment"></script>
 <script src="js/i18n-en.js?v=20261130-assessment"></script>
 <script src="js/i18n-en-game.js?v=20261130-assessment"></script>
-<script src="js/i18n.js?v=20261130-assessment"></script>
+<script src="js/i18n.js?v=20261221-it-status"></script>
 <script src="js/i18n-kk-game.js?v=20261130-assessment"></script>
 <script src="js/i18n-game-extra.js?v=20261130-assessment"></script>
 <script src="js/learning-ui.js?v=20261130-assessment"></script>
-<script src="js/home.js?v=20261130-assessment"></script>
+<script src="js/home.js?v=20261221-demo"></script>
 <script src="js/scenario.js?v=20261130-assessment"></script>
 <script src="js/incident-data.js?v=20261130-assessment"></script>
-<script src="js/it.js?v=20261130-assessment"></script>
+<script src="js/it.js?v=20261221-it-status"></script>
 <script src="js/doctor.js?v=20261130-assessment"></script>
 <script src="js/ui.js?v=20261130-assessment"></script>
 <script src="js/dynamics.js?v=20261130-assessment"></script>
@@ -734,9 +749,9 @@
 <script src="js/graphics.js?v=20261130-assessment"></script>
 <script src="js/characters.js?v=20261130-assessment"></script>
 <script src="js/models.js?v=20261130-assessment"></script>
-<script src="js/npc.js?v=20261130-assessment"></script>
+<script src="js/npc.js?v=20261221-it-status"></script>
 <script src="js/drills.js?v=20261130-assessment"></script>
-<script src="js/checkpoint.js?v=20261130-assessment"></script>
+<script src="js/checkpoint.js?v=20261221-it-status"></script>
 
 </body>
 </html>

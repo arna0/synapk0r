@@ -59,12 +59,11 @@ function restoreCheckpointScene() {
     Object.assign(docVitals,{temp:c.step>=3?'38.4 °C  ↑':null,spo2:c.step>=4?'94 %  ↓':null,bp:c.step>=5?'125/80 · п. 96':null,lungs:c.step>=6?'хрипы справа ↓':null});
     drawDocCard(c.step>=1);drawDocVitals();
   } else {
-    itIncidentOpen=itRun.restoredAt===null;
     if(itRun.repaired) {
       if(itCableObj && itRun.caseId==='network-link') {itCableObj.position.set(IT_PORT_POS.x,IT_PORT_POS.y,IT_PORT_POS.z);itCableObj.rotation.set(0,0,0);}
       if(itDbLed) {itDbLed.material.color.setHex(0x22C55E);itDbLed.material.emissive.setHex(0x22C55E);}
     }
-    drawItDashboard(itRun.restoredAt!==null?'ok':c.step>0?'details':'alert');
+    refreshItRoomStatus();
     if(c.step>=2)drawItTerminal(c.step>=4?'restart':c.step>=3?'diagnosis':'logs');
     if(itRun.restoredAt!==null) {
       scenarioState.restorationTime=ITIncident.restorationSeconds(itRun);state.timer=scenarioState.restorationTime;
