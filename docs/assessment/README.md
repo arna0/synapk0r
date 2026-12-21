@@ -15,6 +15,7 @@ Practice gives immediate explanations; assessment defers explanations until comp
 No dataset, signature, endorsement, accreditation or study outcome has been invented.
 
 ## Instruments
+- [Classroom IT usability pilot (RU)](IT_PILOT_RU.md): facilitator script, stopping rules and blank observation sheet for the 3D simulation.
 - [Safety](SAFETY.md), [Barista](BARISTA.md), [IT](IT.md), [Doctor](DOCTOR.md): competency maps and external tasks.
 - [Study protocol](STUDY_PROTOCOL.md): recruitment, assignment, fairness and analysis.
 - [Data handling](DATA.md): code pairing, portability, integrity and deletion.

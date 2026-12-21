@@ -21,6 +21,8 @@ Track focus areas: *career guidance and exploring career paths · skills develop
 
 [Open case assessments](https://arna0.github.io/synapk0r/frontend/assessment.html?lang=en) · [Research programme and instruments](docs/assessment/README.md)
 
+[Improvement roadmap (RU)](docs/superpowers/plans/2026-12-21-synapkor-improvement.md) · [Classroom IT usability pilot (RU)](docs/assessment/IT_PILOT_RU.md)
+
 - All four professions have two practice cases and forms A/B/C with two cases each: 32 public prototype reasoning cases in RU/EN/KK.
 - An unscored controls check precedes the session. Practice shows immediate explanations; assessment defers feedback. First answers, help, evidence views and resumptions are retained.
 - Reports reopen from history and show five criterion profiles with supporting evidence. The rubric is provisional; professional review, form equivalence and practical transfer remain unverified. There is no validated pass threshold or career ranking.
