@@ -101,8 +101,13 @@ function npcHide() {
   if (NPC.obj && NPC.obj.parent) NPC.obj.parent.remove(NPC.obj);
   NPC.state = 'hidden';
   NPC.module = null;
+  NPC.bubbleUntil = 0;
+  NPC.gesture = null;
   if (NPC.tag) NPC.tag.style.display = 'none';
-  if (NPC.bubble) NPC.bubble.style.display = 'none';
+  if (NPC.bubble) {
+    NPC.bubble.style.display = 'none';
+    NPC.bubble.textContent = '';
+  }
 }
 
 // ---------------------------------------------------------------- talking and mood
