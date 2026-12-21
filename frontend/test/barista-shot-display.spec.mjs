@@ -1,7 +1,11 @@
 import { expect, test } from '@playwright/test';
 
 test('a real early stop leaves a short-shot reading on the machine until a new shift', async ({ page }) => {
-  test.setTimeout(140000);
+  // Exercise the actual guided actions without desktop shadow compilation on
+  // software WebGL. The restart builds a second room within this same test.
+  test.setTimeout(220000);
+  await page.setViewportSize({ width: 740, height: 700 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, route => route.abort());
   await page.goto('/?lang=en&module=barista', { waitUntil: 'domcontentloaded' });
